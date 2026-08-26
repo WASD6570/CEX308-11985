@@ -28,7 +28,14 @@ def test_build_notebook_contains_direct_answers_and_package_orchestration(tmp_pa
     assert "marcadores distintos" in markdown.lower()
     assert "cero explícito" in markdown.lower()
     assert '"estado_fecha": item.status' in code
-    assert '"venta_registrada": movement.sale_recorded' in code
+    assert '"movement": movement.movement_kind' in code
+    assert '"required_adjustment": adjustment' in code
+    assert "Saldo faltante" in code
+    assert "Sumar {formatted_adjustment}" in code
+    assert "format_bags" in code
+    assert code.count("plt.show()") == 2
+    assert "ACLARACIÓN" in markdown
+    assert "Regla de cálculo" in markdown
     assert "inferencia_estadistica_tp2" in code
     assert ".style" not in code
     assert "/home/" not in code

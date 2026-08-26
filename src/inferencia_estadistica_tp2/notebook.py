@@ -16,7 +16,7 @@ def build_notebook(output: Path) -> Path:
 
 Este cuaderno responde primero los cinco puntos obligatorios. Las correcciones se realizan en una vista derivada: la planilla original no se modifica.
 
-**Convenciones visuales:** **HECHO OBSERVADO**, **DECISIÓN**, **CORRECCIÓN DE PLANILLA**, **SUPUESTO** y **LÍMITE**.
+**Convenciones visuales:** **HECHO OBSERVADO**, **DECISIÓN**, **CORRECCIÓN DE PLANILLA**, **SUPUESTO** y **ACLARACIÓN**.
 
 ### Símbolos
 
@@ -33,6 +33,7 @@ Este cuaderno responde primero los cinco puntos obligatorios. Las correcciones s
         new_code_cell(
             """from pathlib import Path
 
+import matplotlib.pyplot as plt
 import pandas as pd
 from IPython.display import display
 
@@ -68,7 +69,7 @@ sales_summary = summarize_sales(audit.movements)
 
 **DECISIÓN.** El archivo de `data/raw/` es inmutable. El hash permite identificar exactamente la fuente analizada.
 
-**LÍMITE.** El hash prueba identidad del archivo, no calidad de sus registros.
+**ACLARACIÓN.** El hash identifica la versión del archivo analizado, pero no garantiza la calidad de sus registros.
 """
         ),
         new_code_cell(
@@ -122,7 +123,7 @@ display(dates_df)"""
         new_markdown_cell(
             """### Saldo
 
-**Invariante.** Para cada movimiento en el orden original de filas:
+**Regla de cálculo.** Para cada movimiento, respetando el orden original de las filas:
 
 $$I_t=I_{t-1}+Q_t-V_t$$
 
@@ -134,21 +135,53 @@ $$I_t=I_{t-1}+Q_t-V_t$$
         new_code_cell(
             """audit_rows = []
 for movement in audit.movements:
+    adjustment = (
+        None
+        if movement.original_balance is None
+        else movement.corrected_balance - movement.original_balance
+    )
+    if movement.original_balance is None:
+        control = "Saldo faltante"
+    elif adjustment == 0:
+        control = "Coincide"
+    else:
+        formatted_adjustment = f"{adjustment:,.0f}".replace(",", ".")
+        control = f"Sumar {formatted_adjustment}"
+
     audit_rows.append({
-        "fila": movement.source_row,
-        "fecha_grafico": dates_by_row[movement.source_row].plot_date,
-        "compra": movement.purchase,
-        "compra_registrada": movement.purchase_recorded,
-        "venta": movement.sale,
-        "venta_registrada": movement.sale_recorded,
-        "saldo_original": movement.original_balance,
-        "saldo_corregido": movement.corrected_balance,
-        "diferencia_original_menos_corregido": movement.balance_delta,
-        "estado": "REVISAR" if movement.source_row in audit.issue_rows else "OK",
+        "source_row": movement.source_row,
+        "plot_date": dates_by_row[movement.source_row].plot_date,
+        "movement": movement.movement_kind,
+        "quantity": movement.purchase if movement.purchase_recorded else movement.sale,
+        "original_balance": movement.original_balance,
+        "corrected_balance": movement.corrected_balance,
+        "required_adjustment": adjustment,
+        "control": control,
     })
 audit_df = pd.DataFrame(audit_rows)
 audit_df.to_csv(PROCESSED / "transacciones_auditadas.csv", index=False)
-display(audit_df)
+
+def format_bags(value, hide_zero=False):
+    if pd.isna(value) or (hide_zero and value == 0):
+        return "—"
+    return f"{value:,.0f}".replace(",", ".")
+
+review_table = audit_df.rename(columns={
+    "source_row": "Fila",
+    "plot_date": "Fecha para gráfico",
+    "movement": "Movimiento",
+    "quantity": "Cantidad",
+    "original_balance": "Saldo en planilla",
+    "corrected_balance": "Saldo recalculado",
+    "required_adjustment": "Ajuste necesario",
+    "control": "Control",
+}).replace({"purchase": "Compra", "sale": "Venta", "mixed": "Compra y venta"})
+for column in ["Cantidad", "Saldo en planilla", "Saldo recalculado"]:
+    review_table[column] = review_table[column].map(format_bags)
+review_table["Ajuste necesario"] = review_table["Ajuste necesario"].map(
+    lambda value: format_bags(value, hide_zero=True)
+)
+display(review_table)
 print(f"Primera fila con problema: {audit.issue_rows[0]}")
 print(f"Saldo final corregido: {audit.movements[-1].corrected_balance:.0f} bolsas")"""
         ),
@@ -157,7 +190,7 @@ print(f"Saldo final corregido: {audit.movements[-1].corrected_balance:.0f} bolsa
 
 **Resultado — 4112.51 bolsas.** Se promedian 37 estados: el stock inicial más los 36 saldos corregidos posteriores a movimientos. La fila 52 se excluye porque no introduce un estado nuevo.
 
-**LÍMITE.** Es un promedio de los estados registrados, no un promedio ponderado por tiempo; cada estado recibe el mismo peso aunque haya durado un período diferente.
+**ACLARACIÓN.** Es un promedio de los estados registrados, no un promedio ponderado por tiempo. Cada estado recibe el mismo peso aunque haya durado un período diferente.
 """
         ),
         new_code_cell(
@@ -199,7 +232,7 @@ display(sales_table)
 
 histogram = make_histogram(sales_summary)
 histogram.savefig(FIGURES / "histograma_ventas.png", dpi=160, bbox_inches="tight")
-histogram"""
+plt.show()"""
         ),
         new_markdown_cell(
             """## 5. Gráfico solicitado
@@ -210,13 +243,13 @@ histogram"""
 
 La línea horizontal marca el stock promedio de **4112.51 bolsas**. Los 36 saldos corregidos y las ventas registradas se muestran como marcadores sin líneas entre movimientos: no se conectan puntos cuya posición temporal combina fechas exactas y cierres de mes artificiales. Los saldos usan marcadores distintos para fecha exacta y precisión mensual. Cada fila conserva su observación; cuando varias filas comparten la misma posición de fecha, se anotan sus números de fila.
 
-**LÍMITE.** Posicionar un registro mensual al cierre del mes no convierte su fecha en exacta. Los períodos sin registros no se convierten silenciosamente en ventas cero.
+**ACLARACIÓN.** Posicionar un registro mensual al cierre del mes no convierte su fecha en exacta. Los períodos sin registros se mantienen como datos ausentes; no se transforman en ventas cero.
 """
         ),
         new_code_cell(
             """required_figure = make_required_tp_plot(audit, resolved_dates, average_stock)
 required_figure.savefig(FIGURES / "saldo_ventas_por_fecha.png", dpi=160, bbox_inches="tight")
-required_figure"""
+plt.show()"""
         ),
         new_markdown_cell(
             """## Conclusión directa
