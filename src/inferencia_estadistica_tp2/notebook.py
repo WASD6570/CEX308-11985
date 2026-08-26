@@ -92,8 +92,8 @@ sales_summary = summarize_sales(audit.movements)
 - Las fechas explícitas se interpretan como formato estadounidense `mm/dd/yyyy`, tal como indica el formato de celda.
 - Los valores `mmm-yy` tienen precisión mensual aunque Excel los almacene con día 1.
 - Los nombres de mes heredan el año que conserva el orden cronológico entre los anclajes exactos.
-- La fila 42, única sin pista de fecha, se asigna a diciembre de 2024 como supuesto aprobado por el usuario porque aparece después del cierre de noviembre y antes de movimientos exactos de diciembre; no se inventa un día exacto.
-- Toda pista no vacía (fecha Excel o texto de mes en español) se valida contra la asignación aprobada; una contradicción o formato no reconocido detiene el análisis.
+- La fila 42, única sin pista de fecha, se asigna a diciembre de 2024 porque aparece después del cierre de noviembre y antes de movimientos exactos de diciembre; no se inventa un día exacto.
+- Toda pista no vacía (fecha Excel o texto de mes en español) se valida contra la asignación documentada; una contradicción o formato no reconocido detiene el análisis.
 - Los valores con precisión mensual se muestran en el último día del mes, sin afirmar que ese fue el día real de la transacción.
 - Cada fila de movimiento se conserva como movimiento separado, incluso cuando comparte fecha o mes.
 
