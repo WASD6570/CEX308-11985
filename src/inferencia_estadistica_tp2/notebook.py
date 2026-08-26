@@ -252,7 +252,8 @@ def build_colab_notebook(output: Path) -> Path:
     build_notebook(output)
     notebook = nbformat.read(output, as_version=4)
     setup = new_code_cell(
-        """import os
+        """import importlib.util
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -266,10 +267,23 @@ if not PROJECT.exists():
         check=True,
     )
 
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "-e", str(PROJECT)],
-    check=True,
-)
+required_packages = {
+    "matplotlib": "matplotlib>=3.9",
+    "openpyxl": "openpyxl>=3.1",
+    "pandas": "pandas>=2.2",
+}
+missing_packages = [
+    requirement
+    for module, requirement in required_packages.items()
+    if importlib.util.find_spec(module) is None
+]
+if missing_packages:
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", *missing_packages],
+        check=True,
+    )
+
+sys.path.insert(0, str(PROJECT / "src"))
 os.chdir(PROJECT)
 print(f"Proyecto preparado en: {PROJECT}")"""
     )

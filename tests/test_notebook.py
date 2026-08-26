@@ -44,5 +44,5 @@ def test_build_colab_notebook_bootstraps_the_public_repository(tmp_path: Path) -
 
     assert "https://github.com/WASD6570/CEX308-11985.git" in setup
     assert 'Path("/content/CEX308-11985")' in setup
-    assert '"pip", "install", "-q", "-e"' in setup
+    assert 'sys.path.insert(0, str(PROJECT / "src"))' in setup
     assert "bolsas-de-fibra.xlsx" in output.read_text(encoding="utf-8")
